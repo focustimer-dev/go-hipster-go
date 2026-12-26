@@ -95,6 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hipster-go-lab-unsigned-apk
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 7 || 3 }}
           path: |
             android-lab/app/build/outputs/apk/release/app-release-unsigned.apk
             android-lab/build/electricstars-review/*.png
@@ -115,5 +116,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-theme-phone-review
+          retention-days: 3
           path: android-lab/build/theme-review/*.png
           if-no-files-found: warn
