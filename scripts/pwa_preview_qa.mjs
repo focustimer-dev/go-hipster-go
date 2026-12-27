@@ -304,6 +304,26 @@ for(const profile of profiles){
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('.pwa-rail').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.pwaTheme),'michoacan','Print theme survives reload');
+  // ElectricStars dark-surface PWA contrast: + ADD AN INSPIRATION, Manual, GO extras, De-cheese, Desire & Triumph.
+  await page.locator('[data-pwa-action="prefs"]').click();
+  await page.locator('button[data-pwa-theme="electricstars"]').click();
+  await page.locator('[data-pwa-action="close"]').click();
+  const esContrast=await page.evaluate(()=>({
+   addInk:getComputedStyle(document.querySelector('.pwa-add-inspiration')).color,
+   railActiveBg:getComputedStyle(document.querySelector('.pwa-rail button[aria-current="page"]')).backgroundColor,
+   goExtraInk:getComputedStyle(document.querySelector('#includeCover .option-label')).color,
+   goExtraSub:getComputedStyle(document.querySelector('#includeCover .option-copy small')).color,
+   decheeseInk:getComputedStyle(document.querySelector('.decheese-note')).color,
+   desireHearts:getComputedStyle(document.querySelector('.mood[data-mood=desire] .desire-hearts')).backgroundColor,
+   triumphFlood:getComputedStyle(document.querySelector('#alphaInk feFlood')).floodColor
+  }));
+  assert.equal(esContrast.addInk,'rgb(246, 184, 251)','ElectricStars + ADD AN INSPIRATION must be readable lilac');
+  assert.equal(esContrast.railActiveBg,'rgb(12, 66, 109)','ElectricStars active rail tab uses Petrol Navy');
+  assert.equal(esContrast.goExtraInk,'rgb(246, 184, 251)','ElectricStars GO extras label is readable lilac');
+  assert.equal(esContrast.goExtraSub,'rgb(246, 184, 251)','ElectricStars GO extras subtitle is readable lilac');
+  assert.equal(esContrast.decheeseInk,'rgb(246, 184, 251)','ElectricStars De-cheese note is readable lilac');
+  assert.equal(esContrast.desireHearts,'rgb(246, 184, 251)','ElectricStars Desire hearts use orchid token');
+  assert.equal(esContrast.triumphFlood,'rgb(55, 43, 104)','ElectricStars Triumph uses velvet plum ink');
   await page.locator('[data-pwa-action="prefs"]').click();
   await page.locator('button[data-pwa-theme="liberi"]').click();
   await page.locator('[data-pwa-action="close"]').click();

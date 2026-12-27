@@ -1013,3 +1013,66 @@ html[data-pwa-theme=usiku] body.pwa-workspace .pwa-dialog-head{
  color:var(--lab-mood-selected-ink);
  text-decoration-color:var(--lab-mood-selected-edge);
 }
+
+/* Hero stamp ink across all seven print themes matches Android Lab theme-print.css. */
+:root:is([data-pwa-theme=kingston],[data-pwa-theme=detroit],
+ [data-pwa-theme=addis],[data-pwa-theme=polish],[data-pwa-theme=beirut],[data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .poster-bird{
+ --poster-bird-ink:var(--lab-print-stamp);
+}
+
+/* Dark print themes (Michoacán + ElectricStars): readable GO bar extras and footer links. */
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .go-options .go-extras :is(#includeCover,#goHard) .option-label,
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .go-options .go-extras .option-copy small{
+ color:var(--lab-ui-on-action);
+}
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .go-options .go-extras #includeCover .art-sleeve{
+ fill:var(--lab-ui-on-action);
+}
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .go-options .go-extras .option-state{
+ border-color:var(--lab-ui-on-action);
+}
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .go-options .go-extras .cover-toggle[aria-pressed=true] .option-state{
+ background:var(--lab-print-active-ink);border-color:var(--lab-print-active-ink);
+}
+:root:is([data-pwa-theme=michoacan],[data-pwa-theme=electricstars])
+ body.gig-poster.pwa-workspace .foot-tools :is(button,a){
+ color:var(--lab-ui-ink);
+}
+
+/* ElectricStars dark-surface PWA contrast: avoid dark-on-dark (#011629 on #011629)
+   across + ADD AN INSPIRATION, Manual picker, rail active tab, Preferences, De-cheese,
+   and fallback SVG atlas. */
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace:is([data-page=launch],[data-page=setup]){
+ color-scheme:dark;
+ --pwa-petrol:var(--lab-ui-ink);
+ --pwa-mustard:var(--lab-ui-surface);
+}
+:root[data-pwa-theme=electricstars] body.pwa-workspace .pwa-rail button[aria-current=page]{
+ background:var(--lab-ui-action);color:var(--lab-ui-on-action);border-bottom-color:var(--lab-print-active-ink);
+}
+:root[data-pwa-theme=electricstars] body.pwa-workspace :is(.pwa-guide-picker,.pwa-guide-current,.pwa-guide-link,.pwa-add-inspiration){
+ color:var(--lab-ui-ink);border-color:var(--lab-ui-rule);
+}
+:root[data-pwa-theme=electricstars] body.pwa-workspace .pwa-guide-eject{
+ background:var(--lab-ui-action);color:var(--lab-ui-on-action);
+}
+:root[data-pwa-theme=electricstars] body.pwa-workspace :is(.pwa-dialog .pwa-theme-choice[aria-pressed=true],.pwa-guide-tabs button[aria-selected=true],.pwa-guide-link[aria-current=page]){
+ background:var(--lab-ui-action);color:var(--lab-ui-on-action);border-bottom-color:var(--lab-print-active-ink);
+}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace .decheese-note{color:var(--lab-ui-ink)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace .decheese-note strong{color:var(--lab-ui-highlight)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace[data-page=launch] :is(.receipt[data-copy-state=copied] .receipt-copy,.handoff #openAi[aria-disabled=false]){
+ background:var(--lab-ui-highlight);color:var(--lab-ui-on-highlight);border-color:var(--lab-ui-highlight);
+}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace .crate-map-ocean{fill:var(--lab-atlas-ocean)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace #posterLandEngraving rect{fill:var(--lab-atlas-land)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace #posterLandEngraving path{stroke:var(--lab-atlas-ink)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace #posterSelectedHalftone rect{fill:var(--lab-atlas-selected)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace #posterSelectedHalftone path{stroke:var(--lab-atlas-ink)}
+:root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace :is(.chart-rose-north,.chart-rose-hub,.chart-rose-crown){fill:var(--lab-atlas-selected)}
