@@ -15,16 +15,31 @@ import java.util.concurrent.*;
 /** Native-only metadata checker. Never downloads, installs or executes a skill. */
 final class SkillUpdates {
     interface OpenUrl { void open(String url); }
+    interface PromptAction { void share(String prompt); }
     private final Activity activity;
     private final SharedPreferences prefs;
     private final OpenUrl opener;
+    private final PromptAction prompter;
     private final Runnable changed;
     private final NativeDialogPalette dialogs;
     private final ExecutorService executor=Executors.newSingleThreadExecutor();
     private volatile boolean checking=false;
     private String status="";
-    SkillUpdates(Activity activity, SharedPreferences prefs, OpenUrl opener, Runnable changed, NativeDialogPalette dialogs) {
-        this.activity=activity;this.prefs=prefs;this.opener=opener;this.changed=changed;this.dialogs=dialogs;
+    SkillUpdates(Activity activity, SharedPreferences prefs, OpenUrl opener, PromptAction prompter, Runnable changed, NativeDialogPalette dialogs) {
+        this.activity=activity;this.prefs=prefs;this.opener=opener;this.prompter=prompter;this.changed=changed;this.dialogs=dialogs;
+    }
+    static String updatePrompt(ReleasePolicy.Release release) {
+        if (release == null || release.tag == null || release.tag.isEmpty())
+            throw new IllegalArgumentException("Release required");
+        String version = release.version();
+        String entryUrl = "https://raw.githubusercontent.com/" + ReleasePolicy.REPO + "/" + release.tag + "/adapters/gemini/SKILL.md";
+        return "UPDATE GEMINI SKILL to " + release.tag + ".\n"
+            + "Replace or save the persistent go-hipster-go Skill (not a Gem) from the complete small entry at " + entryUrl
+            + " using your native skill-saving capability. Preserve its instructions and absolute reference links without summarizing. "
+            + "Save only the entry now: do not fetch its references, crawl the repository, download or extract ZIPs, or create a playlist. "
+            + "Verify version " + version + " and confirm selection in a new chat. "
+            + "If native saving is unavailable, stop and give the browser upload route: Gemini web -> Customize -> Skills -> Replace skill -> upload "
+            + release.download + ".";
     }
     String channel(){return prefs.getString("skillChannel","stable");}
     private String key(String name,String channel){return "skill."+channel+"."+name;}
@@ -94,6 +109,7 @@ final class SkillUpdates {
         add(panel,checking?"Checking…":"Check for updates",()->{dialog.dismiss();check(true);});
         if(release!=null) {
             add(panel,"View release changes",()->opener.open(release.page));
+            if(prompter!=null) add(panel,"Copy Gemini update prompt",()->{dialog.dismiss();prompter.share(updatePrompt(release));});
             add(panel,"Download ZIP & replacement steps",()->instructions(release));
             if(!release.identity().equals(prefs.getString(key("confirmed",channel),""))) {
                 if(release.identity().equals(prefs.getString(key("dismissed",channel),""))) {

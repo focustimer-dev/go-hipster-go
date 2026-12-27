@@ -69,3 +69,24 @@ test('very large upstream bodies are abandoned, not downloaded for parsing',asyn
   new Response('x',{status:200,headers:{'content-type':'text/html','content-length':'5000000'}}));
  assert.equal(result.status,'unavailable');
 });
+test('YouTube Music oEmbed normalizes host and preserves Topic artist without duplicating',async()=>{
+ const seen=[];
+ const mock=payload=>async(url)=>{
+  seen.push(url);
+  return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
+ };
+ const topic=await resolveMetadata('https://music.youtube.com/watch?v=abc123&si=xyz',
+  mock({title:'Silly Girl',author_name:'Descendents - Topic',provider_name:'YouTube'}));
+ assert.equal(topic.status,'ok');
+ assert.equal(topic.title,'Descendents — Silly Girl');
+ assert.equal(topic.url,'https://music.youtube.com/watch?v=abc123&si=xyz');
+ assert.ok(seen[0].includes(encodeURIComponent('https://www.youtube.com/watch?v=abc123&si=xyz')));
+
+ const alreadyNamed=await resolveMetadata('https://music.youtube.com/watch?v=def456',
+  mock({title:'Descendents - Silly Girl (Official Video)',author_name:'Descendents',provider_name:'YouTube'}));
+ assert.equal(alreadyNamed.title,'Descendents - Silly Girl (Official Video)');
+
+ const compilation=await resolveMetadata('https://music.youtube.com/watch?v=ghi789',
+  mock({title:'Rare Groove',author_name:'Various Artists - Topic',provider_name:'YouTube'}));
+ assert.equal(compilation.title,'Rare Groove');
+});

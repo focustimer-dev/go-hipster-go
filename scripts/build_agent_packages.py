@@ -68,6 +68,7 @@ SOURCES = [
     "adapters/streaming/apple-music.md",
     "references/evaluation-smoke.md",
     "references/claude-spotify-recovery.md",
+    "references/gemini-publish.md",
 ]
 CHATGPT_BUNDLE = Path("adapters/chatgpt/CHATGPT_KNOWLEDGE.md")
 GEM_BUNDLE = Path("adapters/gemini/GEM_KNOWLEDGE.md")

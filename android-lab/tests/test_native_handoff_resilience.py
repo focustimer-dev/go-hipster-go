@@ -60,5 +60,22 @@ class NativeHandoffResilience(unittest.TestCase):
         self.assertIn("No AI browser available; paste it manually",handoff)
         self.assertIn('new Intent(Intent.ACTION_VIEW, Uri.parse(url(ai)))',handoff)
 
+    def test_resume_ai_and_youtube_music_keep_browser_fallback(self):
+        lab=source("LabActivity.java")
+        resume=method_block(lab,"private void resumeAi(String ai, String text) {",
+                            "private void openYouTubeMusic(boolean preferWeb)")
+        self.assertIn("getLaunchIntentForPackage(pkg)",resume)
+        self.assertIn("catch (SecurityException ignored)",resume)
+        self.assertIn("catch (ActivityNotFoundException | SecurityException ignored)",resume)
+        self.assertIn("browser(destination)",resume)
+        self.assertNotIn("ACTION_SEND",resume,"Follow-ups resume the active chat instead of opening a fresh share composer")
+
+        ytm=method_block(lab,"private void openYouTubeMusic(boolean preferWeb) {",
+                         "private void updateBadge()")
+        self.assertIn("getLaunchIntentForPackage(YTM_PACKAGE)",ytm)
+        self.assertIn("catch (SecurityException ignored)",ytm)
+        self.assertIn("catch (ActivityNotFoundException | SecurityException ignored)",ytm)
+        self.assertIn("browser(YTM_LIBRARY_URL)",ytm)
+
 if __name__=="__main__":
     unittest.main()

@@ -40,7 +40,7 @@ public final class ChaosRollActivity extends Activity {
             if ("other".equals(ai)) {
                 notifyUser("Chaos Roll copied. Open your AI and paste it.");
             } else {
-                handoff(ai, brief, prefs.getString("mode", "open"));
+                handoff(ai, brief, prefs.getString("mode", "share"));
             }
         } catch (Exception failure) {
             notifyUser("Chaos Roll could not copy a request. Open Hipster GO to retry.");

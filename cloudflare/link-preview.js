@@ -76,15 +76,33 @@ async function readLimited(url,fetcher,kind,max){
   return {text:text+decoder.decode()};
  }finally{await reader.cancel().catch(()=>{})}
 }
+function youtubeOembedTarget(raw){
+ try{
+  const u=new URL(raw);
+  if(u.hostname.toLowerCase()==='music.youtube.com'){
+   u.hostname='www.youtube.com';
+   return u.href;
+  }
+ }catch(_){}
+ return raw;
+}
+function formatOembedTitle(provider,rawTitle,rawAuthor){
+ const title=shorten(rawTitle,140);
+ if(!title||provider!=='YouTube')return title;
+ const author=shorten(String(rawAuthor||'').replace(/\s*-\s*Topic$/i,''),80);
+ if(!author||/^various artists$/i.test(author))return title;
+ if(title.toLocaleLowerCase().includes(author.toLocaleLowerCase()))return title;
+ return shorten(author+' — '+title,140);
+}
 async function oEmbed(page,fetcher){
  let endpoint='';
  if(page.provider==='Spotify')endpoint='https://open.spotify.com/oembed?url='+encodeURIComponent(page.url);
- if(page.provider==='YouTube')endpoint='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(page.url);
+ if(page.provider==='YouTube')endpoint='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(youtubeOembedTarget(page.url));
  if(page.provider==='SoundCloud')endpoint='https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(page.url);
  if(page.provider==='Vimeo')endpoint='https://vimeo.com/api/oembed.json?url='+encodeURIComponent(page.url);
  if(!endpoint)return null;
  try{const r=await readLimited(endpoint,fetcher,'json',32768);if(!r.text)return null;
-  const data=JSON.parse(r.text),title=shorten(data.title,140);
+  const data=JSON.parse(r.text),title=formatOembedTitle(page.provider,data.title,data.author_name);
   return title?{title,description:shorten(data.description||'',240)}:null;
  }catch(_){return null}
 }

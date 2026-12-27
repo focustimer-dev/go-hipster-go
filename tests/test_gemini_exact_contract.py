@@ -83,6 +83,19 @@ class GeminiExactPublishingContractTests(unittest.TestCase):
         self.assertIn("Never direct Gemini listeners to ChatGPT's plugin composer",
                       read("adapters/gemini/GEM_INSTRUCTIONS.md"))
 
+    def test_canonical_and_gemini_workflow_align_on_ytm_and_user_steering(self):
+        canonical = read("SKILL.md")
+        workflow = read("adapters/gemini/references/workflow.md")
+        entry = read("adapters/gemini/SKILL.md")
+        self.assertIn("references/gemini-publish.md", canonical)
+        self.assertNotIn("video_titles", canonical)
+        self.assertIn("references/gemini-publish.md", entry)
+        self.assertIn("in one batch", entry)
+        self.assertIn("editorial variation, not uniform RNG", workflow)
+        self.assertIn("playable YouTube Music recording link during shortlisting", workflow)
+        self.assertIn("Inspiration:` decomposition", workflow)
+        self.assertIn("Surgical edits vs. full pivots", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

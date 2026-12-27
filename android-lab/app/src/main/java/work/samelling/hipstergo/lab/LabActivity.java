@@ -62,8 +62,12 @@ public class LabActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("lab", MODE_PRIVATE);
         dialogs = new NativeDialogPalette(this);
-        inspiration = new SharedInspiration(this,prefs,this::refreshInspiration,dialogs);
-        updates = new SkillUpdates(this,prefs,this::browser,this::updateBadge,dialogs);
+        inspiration = new SharedInspiration(this,prefs,this::refreshInspiration,dialogs,
+            prompt -> handoff("gemini", prompt));
+        updates = new SkillUpdates(this,prefs,this::browser,prompt -> {
+            if (copy(prompt)) offerSetupShare("gemini", prompt);
+            else toast("Clipboard unavailable. Use Download ZIP to update manually.");
+        },this::updateBadge,dialogs);
         shelf = new SavedRequests(this,prefs,this::handoff,this::copy,text->share(text,null),this::refreshWorkspace,dialogs);
         layout = new PaletteInsetLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -340,6 +344,45 @@ public class LabActivity extends Activity {
     private void refreshWorkspace() {
         if(web!=null)web.evaluateJavascript("window.HipsterLabStateChanged&&window.HipsterLabStateChanged()",null);
     }
+    private static final String YTM_PACKAGE = "com.google.android.apps.youtube.music";
+    private static final String YTM_LIBRARY_URL = "https://music.youtube.com/library/playlists";
+    private boolean isPackageLaunchable(String pkg) {
+        if (pkg == null) return false;
+        try { return getPackageManager().getLaunchIntentForPackage(pkg) != null; }
+        catch (SecurityException ignored) { return false; }
+    }
+    /** Copy a follow-up command and resume the AI app directly so Gemini stays in the active chat. */
+    private void resumeAi(String ai, String text) {
+        String destination = url(ai);
+        if (destination == null || !validText(text)) return;
+        if (!copy(text)) { toast("Clipboard unavailable. Type the command in your active AI chat."); return; }
+        pulse();
+        String pkg = aiPackage(ai);
+        String mode = prefs.getString("mode", "share");
+        if (!"browser".equals(mode) && pkg != null) {
+            Intent launch = null;
+            try { launch = getPackageManager().getLaunchIntentForPackage(pkg); }
+            catch (SecurityException ignored) { /* Browser fallback remains available. */ }
+            if (launch != null) {
+                try { startActivity(launch); toast("Command copied — paste in your active AI chat."); return; }
+                catch (ActivityNotFoundException | SecurityException ignored) { }
+            }
+        }
+        toast("Command copied — paste in your active AI chat.");
+        browser(destination);
+    }
+    private void openYouTubeMusic(boolean preferWeb) {
+        if (!preferWeb) {
+            Intent launch = null;
+            try { launch = getPackageManager().getLaunchIntentForPackage(YTM_PACKAGE); }
+            catch (SecurityException ignored) { /* Browser fallback remains available. */ }
+            if (launch != null) {
+                try { startActivity(launch); return; }
+                catch (ActivityNotFoundException | SecurityException ignored) { }
+            }
+        }
+        browser(YTM_LIBRARY_URL);
+    }
     private void updateBadge() { refreshWorkspace(); }
     private String workspaceState() {
         try {
@@ -348,7 +391,9 @@ public class LabActivity extends Activity {
                 .put("mode",prefs.getString("mode","share")).put("oneTap",prefs.getBoolean("oneTap",true))
                 .put("haptics",prefs.getBoolean("haptics",true)).put("updateAvailable",updates.available())
                 .put("updateSummary",updates.summary()).put("updateDetail",updates.detail())
-                .put("updateLatest",updates.latestVersion()).put("updateConfirmed",updates.recordedVersion()).toString();
+                .put("updateLatest",updates.latestVersion()).put("updateConfirmed",updates.recordedVersion())
+                .put("geminiInstalled",isPackageLaunchable("com.google.android.apps.bard"))
+                .put("ytmInstalled",isPackageLaunchable(YTM_PACKAGE)).toString();
         }catch(org.json.JSONException e){return "{}";}
     }
     public final class Bridge {
@@ -433,6 +478,12 @@ public class LabActivity extends Activity {
         }
         @JavascriptInterface public void open(String ai,String text) {
             if(url(ai)!=null && validText(text))runOnUiThread(()->handoff(ai,text));
+        }
+        @JavascriptInterface public void resumeAi(String ai,String text) {
+            if(url(ai)!=null && validText(text))runOnUiThread(()->LabActivity.this.resumeAi(ai,text));
+        }
+        @JavascriptInterface public void openYouTubeMusic(boolean preferWeb) {
+            runOnUiThread(()->LabActivity.this.openYouTubeMusic(preferWeb));
         }
         @JavascriptInterface public void share(String text) {
             if(validText(text))runOnUiThread(()->{copy(text);LabActivity.this.share(text,null);});
