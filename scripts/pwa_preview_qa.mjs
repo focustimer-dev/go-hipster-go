@@ -146,9 +146,12 @@ for(const profile of profiles){
     selectPortraitImage:getComputedStyle(document.querySelector('.mood[data-mood="funky"] .face'),'::after').backgroundImage,
     funkGradient:getComputedStyle(document.querySelector('.mood[data-mood="funky"]')).backgroundImage,
     desireNeutralInk:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .face'),'::before').filter,
+    desireNeutralColor:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .face'),'::before').backgroundColor,
+    desireSelectedColor:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .face'),'::after').backgroundColor,
     desireNeutralOpacity:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .face'),'::before').opacity,
     desireSelectedOpacity:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .face'),'::after').opacity,
     desireHearts:getComputedStyle(document.querySelector('.mood[data-mood="desire"] .desire-hearts')).backgroundColor,
+    triumphFlood:getComputedStyle(document.querySelector('#alphaInk feFlood')).floodColor,
     selectedMapInk:getComputedStyle(document.querySelector('#posterSelectedHalftone rect')).fill,
     atlasMat:getComputedStyle(document.querySelector('.crate-map-frame')).backgroundImage,
     atlasTrim:getComputedStyle(document.querySelector('.crate-map-frame')).borderTopColor,
@@ -171,6 +174,9 @@ for(const profile of profiles){
     assert.equal(observedThemes[name].selectInk,'none','Canonical baked Funk needs no flat color filter');
     assert.match(observedThemes[name].selectPortraitImage,/funk-selected-engraved\.webp/,'Funk uses the original engraved highlighter artwork');
     assert.equal(observedThemes[name].desireNeutralInk,'none','Desire uses a real alpha mask in the theme ink');
+    assert.equal(observedThemes[name].desireNeutralColor,name==='usiku'?'rgb(6, 56, 33)':'rgb(0, 48, 24)','Desire neutral ink matches theme forest green, never white');
+    assert.equal(observedThemes[name].desireSelectedColor,'rgb(0, 48, 24)','Desire selected ink stays dark green on yellow');
+    assert.equal(observedThemes[name].triumphFlood,name==='usiku'?'rgb(6, 56, 33)':'rgb(0, 48, 24)','Triumph alphaInk matches theme forest green, never black');
     assert.equal(observedThemes[name].desireNeutralOpacity,'0','Desire neutral must hide on selection');
     assert.equal(observedThemes[name].desireSelectedOpacity,'1','Desire selected expression must be visible');
     assert.equal(observedThemes[name].desireHearts,'rgb(142, 48, 105)','Desire keeps its magenta heart eyes');
@@ -235,19 +241,36 @@ for(const profile of profiles){
   await page.locator('button[data-pwa-theme="liberi"]').click();
   await page.locator('[data-pwa-action="close"]').click();
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-  // Five approved Android print themes: behavior and storage stay unchanged.
-  const printPapers={
-   kingston:'rgb(227, 217, 194)',detroit:'rgb(231, 229, 219)',
-   addis:'rgb(242, 232, 206)',polish:'rgb(241, 225, 199)',
-   beirut:'rgb(227, 216, 191)',michoacan:'rgb(106, 36, 48)'
+  // Approved Android print themes: verify paper plus Desire/Triumph/engraving parity.
+  const printSpecs={
+   kingston:{paper:'rgb(227, 217, 194)',ink:'rgb(38, 63, 62)',selInk:'rgb(36, 70, 67)',hearts:'rgb(101, 127, 120)'},
+   detroit:{paper:'rgb(231, 229, 219)',ink:'rgb(23, 23, 23)',selInk:'rgb(23, 23, 23)',hearts:'rgb(213, 230, 68)'},
+   addis:{paper:'rgb(242, 232, 206)',ink:'rgb(45, 37, 31)',selInk:'rgb(45, 37, 31)',hearts:'rgb(168, 73, 80)'},
+   polish:{paper:'rgb(241, 225, 199)',ink:'rgb(16, 49, 53)',selInk:'rgb(16, 49, 53)',hearts:'rgb(216, 60, 45)'},
+   beirut:{paper:'rgb(227, 216, 191)',ink:'rgb(28, 50, 64)',selInk:'rgb(28, 50, 64)',hearts:'rgb(168, 73, 80)'},
+   michoacan:{paper:'rgb(106, 36, 48)',ink:'rgb(73, 35, 43)',selInk:'rgb(36, 25, 27)',hearts:'rgb(106, 36, 48)'}
   };
-  for(const [name,paper] of Object.entries(printPapers)){
+  for(const [name,spec] of Object.entries(printSpecs)){
    await page.locator('[data-pwa-action="prefs"]').click();
    await page.locator('button[data-pwa-theme="'+name+'"]').click();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.pwaTheme),name);
    assert.equal(await page.locator('button[data-pwa-theme][aria-pressed=true]').count(),1);
    await page.locator('[data-pwa-action="close"]').click();
-   assert.equal(await page.locator('.site').evaluate(el=>getComputedStyle(el).backgroundColor),paper);
+   assert.equal(await page.locator('.site').evaluate(el=>getComputedStyle(el).backgroundColor),spec.paper);
+   const moodCheck=await page.evaluate(()=>({
+    desireBefore:getComputedStyle(document.querySelector('.mood[data-mood=desire] .face'),'::before').backgroundColor,
+    desireAfter:getComputedStyle(document.querySelector('.mood[data-mood=desire] .face'),'::after').backgroundColor,
+    desireFaceFilter:getComputedStyle(document.querySelector('.mood[data-mood=desire] .face')).filter,
+    desireHearts:getComputedStyle(document.querySelector('.mood[data-mood=desire] .desire-hearts')).backgroundColor,
+    triumphFlood:getComputedStyle(document.querySelector('#alphaInk feFlood')).floodColor,
+    sadFilter:getComputedStyle(document.querySelector('.mood[data-mood=sad] .face'),'::before').filter
+   }));
+   assert.equal(moodCheck.desireBefore,spec.ink,name+' Desire neutral ink');
+   assert.equal(moodCheck.desireAfter,spec.selInk,name+' Desire selected ink');
+   assert.equal(moodCheck.desireFaceFilter,'none',name+' selected Desire must not inherit #selectedMoodPetrol');
+   assert.equal(moodCheck.desireHearts,spec.hearts,name+' Desire hearts match theme token');
+   assert.equal(moodCheck.triumphFlood,spec.ink,name+' Triumph alphaInk matches theme neutral ink');
+   assert.match(moodCheck.sadFilter,/themeMoodNeutralEngraving/,name+' 6-mood cast uses theme engraving filter');
    for(const tab of ['crate','manual']){
     await page.locator('[data-pwa-tab="'+tab+'"]').click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,name+' '+tab+' overflow');
