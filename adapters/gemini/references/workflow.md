@@ -26,7 +26,7 @@ Use the selected regional references and assess the requested recording-quality 
 
 ### Unified discovery checkpoint
 
-On a genuinely new GO without a supplied `Seed:`, `Inspiration:`, or `Discovery route:`, read `references/seed-cues.json` and `references/mood-spark-bank.json` once to choose a quiet compound cue. Reject the single most predictable compatible rhythm/sonic start once, reject its automatic texture partner once, and reject the automatic mood consequence once—stopping rather than weakening brief fit. This is editorial variation, not uniform RNG; never claim a random draw or code execution. Skip this checkpoint for `de-cheese`, `setup`, or retrying `Publish`.
+On a genuinely new GO without a supplied `Seed:`, `Inspiration:`, or `Discovery route:`, read `references/seed-cues.json` and `references/mood-spark-bank.json` once to choose a quiet compound cue. Reject the single most predictable compatible rhythm/sonic start once, reject its automatic texture partner once, and reject the automatic mood consequence once—stopping rather than weakening brief fit. If reading those JSON files is unsupported or would spend extra file-read hops on this host, skip the file reads without stalling and apply the same reject-the-first-predictable-pairing rule directly. This is editorial variation, not uniform RNG; never claim a random draw or code execution. Skip this checkpoint for `de-cheese`, `setup`, or retrying `Publish`.
 
 ## User-directed discovery and steering
 
