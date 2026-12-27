@@ -106,6 +106,12 @@ class PWAThemeTests(unittest.TestCase):
             "flood.setAttribute('flood-color',palette.neutralInk)",
         ):
             self.assertIn(token, js)
+        for es_rule in (
+            ":root[data-pwa-theme=electricstars] body.pwa-workspace :is(.pwa-guide-picker,.pwa-guide-current,.pwa-guide-link,.pwa-add-inspiration){\n color:var(--lab-ui-ink);border-color:var(--lab-ui-rule);",
+            ":root[data-pwa-theme=electricstars] body.pwa-workspace .pwa-rail button[aria-current=page]{\n background:var(--lab-ui-action);color:var(--lab-ui-on-action);",
+            ":root[data-pwa-theme=electricstars] body.gig-poster.pwa-workspace .decheese-note{color:var(--lab-ui-ink)}",
+        ):
+            self.assertIn(es_rule, css)
 
 
 if __name__ == "__main__":
