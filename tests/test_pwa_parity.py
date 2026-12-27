@@ -57,6 +57,12 @@ class PwaWorkspaceContract(unittest.TestCase):
         css = (ROOT / "launcher/assets/pwa-workspace.css").read_text()
         self.assertIn(".pwa-guide-nav", css)
         self.assertIn(".pwa-add-inspiration", css)
+        self.assertIn(".pwa-gemini-actions", css)
+        self.assertIn("pwaGeminiActions", base)
+        self.assertIn("youtubePlaylistUrl", base)
+        self.assertIn("pwaAuditPlaylist", base)
+        self.assertIn("https://music.youtube.com/library/playlists", base)
+        self.assertIn("https://music.youtube.com/library/playlists", script)
 
     def test_preview_is_isolated_and_reusable(self):
         workflow = (ROOT / ".github/workflows/pwa-preview.yml").read_text()

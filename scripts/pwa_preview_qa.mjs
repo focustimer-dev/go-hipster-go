@@ -419,7 +419,7 @@ for(const profile of profiles){
    try{await page.screenshot({path:folder+'/'+profile.name+'-failure.png',fullPage:true})}catch(ignore){}
  }finally{report.push(result);await context.close()}
 }
-const context=await browser.newContext({serviceWorkers:'block'});const page=await context.newPage();
+const context=await browser.newContext({serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});const page=await context.newPage();
 try{
  const manual=await page.goto(base+'/setup/',{waitUntil:'domcontentloaded'});assert.equal(manual.status(),200);
  assert.equal(await page.locator('.pwa-rail').count(),0,'manual remains a standalone route');
@@ -437,6 +437,30 @@ try{
  const gemini=await page.goto(base+'/gemini/',{waitUntil:'domcontentloaded'});assert.equal(gemini.status(),200);
  assert.match(page.url(),/ai=gemini/);assert.match(page.url(),/service=youtube/);
  await page.locator('.pwa-rail').waitFor({state:'visible'});
+ // Post-GO Gemini + YouTube Music follow-up strip stays hidden until GO copies the current brief.
+ assert.equal(await page.locator('#pwaGeminiActions').isVisible(),false,'Gemini follow-ups hidden before GO');
+ await page.locator('#goButton').click();
+ await page.locator('#pwaGeminiActions').waitFor({state:'visible'});
+ assert.equal(await page.locator('#pwaGeminiActions a').getAttribute('href'),'https://music.youtube.com/library/playlists');
+ await page.locator('#pwaGeminiActions button[data-pwa-cmd="go de-cheese"]').click();
+ assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'go de-cheese');
+ await page.locator('#pwaGeminiActions button[data-pwa-cmd="Publish"]').click();
+ assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Publish');
+ await page.locator('[data-mood="happy"]').click();
+ await page.locator('#pwaGeminiActions').waitFor({state:'hidden'});
+ // Pasting a YouTube Music playlist URL into Inspiration reveals the De-cheese audit flow.
+ await page.locator('.pwa-add-inspiration').click();
+ await page.locator('#pwaReferenceDialog').waitFor({state:'visible'});
+ assert.equal(await page.locator('#pwaAuditPlaylist').isVisible(),false,'Audit hidden before playlist URL');
+ const samplePlaylist='https://music.youtube.com/playlist?list=PLqa12345';
+ await page.locator('#pwaReferenceInput').fill(samplePlaylist);
+ await page.locator('#pwaAuditPlaylist').waitFor({state:'visible'});
+ await page.locator('#pwaAuditPlaylist').click();
+ assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'@go-hipster-go @YouTube Music go de-cheese\n'+samplePlaylist);
+ await page.locator('#pwaAuditOpenGemini').waitFor({state:'visible'});
+ await page.locator('#pwaReferenceInput').fill('https://music.youtube.com/watch?v=abc123');
+ await page.locator('#pwaAuditPlaylist').waitFor({state:'hidden'});
+ await page.locator('[data-pwa-action="cancel-reference"]').click();
  report.push({profile:'routes',passed:true});
 }catch(e){failed=true;report.push({profile:'routes',passed:false,error:String(e.stack||e)})}
 await context.close();
