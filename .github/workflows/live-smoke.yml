@@ -31,5 +31,6 @@ jobs:
         if: failure()
         with:
           name: live-smoke-failure
+          retention-days: 3
           path: artifacts/live-smoke/
           if-no-files-found: ignore

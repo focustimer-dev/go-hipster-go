@@ -29,5 +29,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hipster-go-unsigned-apk
+          retention-days: 3
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error

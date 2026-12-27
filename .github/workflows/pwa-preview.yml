@@ -99,6 +99,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pwa-preview-qa-${{ github.event.pull_request.number }}
+          retention-days: 3
           path: |
             artifacts/pwa-preview
             artifacts/pwa-inline-atlas
