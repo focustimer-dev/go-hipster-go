@@ -86,6 +86,27 @@ class PWAThemeTests(unittest.TestCase):
         self.assertIn("if (isPwaLaunch) el.append", worker)
         self.assertIn("new HTMLRewriter()", worker)
 
+    def test_desire_and_triumph_calibrated_across_all_pwa_themes(self):
+        css = (ROOT / "launcher/assets/pwa-themes.css").read_text()
+        js = (ROOT / "launcher/assets/pwa-workspace.js").read_text()
+        for block in (
+            ":root[data-pwa-theme=bosque]{\n --lab-mood-neutral-paper:#f5f0e6;\n --lab-mood-neutral-ink:#003018;",
+            ":root[data-pwa-theme=usiku]{\n --lab-mood-neutral-ink:#063821;",
+            "body.gig-poster.pwa-workspace .mood-grid .mood:not([data-mood=funky])[aria-pressed=true] .face{\n filter:none!important;",
+            "body.gig-poster.pwa-workspace .mood-grid .mood[data-mood=desire] .desire-hearts{\n background:var(--lab-mood-desire-heart);",
+            "body.gig-poster.pwa-workspace .mood-grid .mood[data-mood=triumphant][aria-pressed=true] .face::after{\n filter:url(#alphaInk)!important;",
+            "filter:url(#themeMoodNeutralEngraving)!important;",
+            "filter:url(#themeMoodSelectedEngraving)!important;",
+        ):
+            self.assertIn(block, css)
+        for token in (
+            "function syncPortraitInk(theme)",
+            "themeMoodNeutralEngraving",
+            "themeMoodSelectedEngraving",
+            "flood.setAttribute('flood-color',palette.neutralInk)",
+        ):
+            self.assertIn(token, js)
+
 
 if __name__ == "__main__":
     unittest.main()

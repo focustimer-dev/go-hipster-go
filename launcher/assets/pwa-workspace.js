@@ -87,9 +87,60 @@ function store(mutator){
 }
 function id(){return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+String(Math.random()).slice(2)}
 function notice(message){const el=doc.getElementById('pwaNotice');if(el)el.textContent=message}
+const PWA_MOOD_INKS={
+ liberi:{neutralInk:'#103135'},
+ bosque:{neutralInk:'#003018'},
+ usiku:{neutralInk:'#063821'},
+ electricstars:{neutralPaper:'#be74cd',neutralInk:'#372b68',selectedPaper:'#ce87da',selectedInk:'#372b68'},
+ michoacan:{neutralPaper:'#d1ad91',neutralInk:'#49232b',selectedPaper:'#e5b653',selectedInk:'#24191b'},
+ addis:{neutralPaper:'#f2e8ce',neutralInk:'#2d251f',selectedPaper:'#e4ba7c',selectedInk:'#2d251f'},
+ polish:{neutralPaper:'#f1e1c7',neutralInk:'#103135',selectedPaper:'#eed5ab',selectedInk:'#103135'},
+ beirut:{neutralPaper:'#e3d8bf',neutralInk:'#1c3240',selectedPaper:'#d8b6a5',selectedInk:'#1c3240'},
+ detroit:{neutralPaper:'#e7e5db',neutralInk:'#171717',selectedPaper:'#f50093',selectedInk:'#171717'},
+ kingston:{neutralPaper:'#e3d9c2',neutralInk:'#263f3e',selectedPaper:'#d2c3a6',selectedInk:'#244643'}
+};
+function syncPortraitInk(theme){
+ const palette=PWA_MOOD_INKS[theme];if(!palette)return;
+ for(const id of ['alphaInk','referenceInk']){
+  const flood=doc.querySelector('#'+id+' feFlood');
+  if(flood&&palette.neutralInk)flood.setAttribute('flood-color',palette.neutralInk);
+ }
+ const owner=doc.getElementById('selectedMoodPetrol');
+ if(!owner||!palette.neutralPaper||!palette.selectedPaper)return;
+ const ns='http://www.w3.org/2000/svg';
+ const parse=hex=>/^#[0-9a-f]{6}$/i.test(hex)?[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255):null;
+ for(const [id,inkRole,paperRole] of [
+  ['themeMoodNeutralEngraving','neutralInk','neutralPaper'],
+  ['themeMoodSelectedEngraving','selectedInk','selectedPaper']
+ ]){
+  let filter=doc.getElementById(id);
+  if(!filter){
+   filter=doc.createElementNS(ns,'filter');
+   filter.setAttribute('id',id);
+   filter.setAttribute('color-interpolation-filters','sRGB');
+   const gray=doc.createElementNS(ns,'feColorMatrix');
+   gray.setAttribute('type','saturate');gray.setAttribute('values','0');
+   const transfer=doc.createElementNS(ns,'feComponentTransfer');
+   for(const ch of ['R','G','B']){
+    const fn=doc.createElementNS(ns,'feFunc'+ch);
+    fn.setAttribute('type','linear');transfer.appendChild(fn);
+   }
+   filter.append(gray,transfer);owner.parentNode.appendChild(filter);
+  }
+  const ink=parse(palette[inkRole]),paper=parse(palette[paperRole]);
+  if(!ink||!paper)continue;
+  const transfer=filter.querySelector('feComponentTransfer');
+  for(const [i,ch] of ['R','G','B'].entries()){
+   const fn=transfer.querySelector('feFunc'+ch);
+   fn.setAttribute('intercept',String(ink[i]));
+   fn.setAttribute('slope',String(paper[i]-ink[i]));
+  }
+ }
+}
 function selectTheme(theme,persist=false){
  if(!THEMES.includes(theme))return;
  doc.documentElement.dataset.pwaTheme=theme;
+ syncPortraitInk(theme);
  doc.querySelectorAll('.pwa-theme-choice').forEach(button=>{
   button.setAttribute('aria-pressed',String(button.dataset.pwaTheme===theme));
  });
