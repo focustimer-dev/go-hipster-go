@@ -62,7 +62,35 @@ function labOpenGuide(){
 }
 function initLabGuide(){
  const target=doc.getElementById('handoffInstruction');
- if(target){const b=doc.createElement('button');b.id='labGeminiGuide';b.type='button';b.className='lab-text-button';b.textContent='REVIEW → PUBLISH: QUICK GUIDE';b.hidden=true;b.onclick=()=>{labRenderGuide('review');labOpenGuide()};target.after(b)}
+ if(target){
+  const actions=doc.createElement('div');
+  actions.id='labGeminiActions';actions.className='lab-gemini-actions';actions.hidden=true;
+  actions.setAttribute('role','group');actions.setAttribute('aria-label','Gemini and YouTube Music follow-ups');
+  const followUp=(label,cmd,desc)=>{
+   const btn=doc.createElement('button');btn.type='button';btn.className='lab-text-button';btn.textContent=label;
+   btn.setAttribute('aria-label',desc);
+   btn.onclick=async()=>{
+    if(window.HipsterLab?.resumeAi){window.HipsterLab.resumeAi('gemini',cmd);status(cmd+' copied. Paste in your active Gemini chat.');return}
+    const ok=await copyText(cmd);
+    status(ok?cmd+' copied. Paste it in your active Gemini chat.':'Copy failed. Type '+cmd+' in your active Gemini chat.');
+   };
+   return btn;
+  };
+  const ytm=doc.createElement('button');ytm.type='button';ytm.className='lab-text-button';ytm.textContent='OPEN YTM';
+  ytm.setAttribute('aria-label','Open YouTube Music playlists');
+  ytm.onclick=()=>{
+   if(window.HipsterLab?.openYouTubeMusic){window.HipsterLab.openYouTubeMusic(false);return}
+   if(window.HipsterLab?.openExternal){window.HipsterLab.openExternal('https://music.youtube.com/library/playlists');return}
+   window.open('https://music.youtube.com/library/playlists','_blank','noopener');
+  };
+  actions.append(
+   followUp('DE-CHEESE','go de-cheese','Copy go de-cheese and resume Gemini'),
+   followUp('PUBLISH','Publish','Copy Publish and resume Gemini'),
+   ytm
+  );
+  const b=doc.createElement('button');b.id='labGeminiGuide';b.type='button';b.className='lab-text-button';b.textContent='REVIEW → PUBLISH: QUICK GUIDE';b.hidden=true;b.onclick=()=>{labRenderGuide('review');labOpenGuide()};
+  target.after(actions,b);
+ }
  const settings=doc.createElement('button');settings.type='button';settings.className='lab-wide-button';settings.textContent='GEMINI QUICK START';settings.onclick=labOpenGuide;doc.getElementById('labSetupDetails').before(settings);
  doc.querySelectorAll('[data-guide-step],[data-guide-start]').forEach(b=>b.onclick=()=>{labRenderGuide(b.dataset.guideStep||b.dataset.guideStart);doc.getElementById('labGuideJump').open=false;doc.getElementById('labGuideTitle').setAttribute('tabindex','-1');doc.getElementById('labGuideTitle').focus({preventScroll:true})});
  const advance=step=>{labRenderGuide(step);const title=doc.getElementById('labGuideTitle');title.setAttribute('tabindex','-1');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'instant'})};
@@ -80,7 +108,11 @@ function initLabGuide(){
   }
   if(step==='inspiration'){labNavigate('crate');return}
   if(step==='submit'){labNavigate('jukebox');return}
-  if(step==='cover'){window.open('https://music.youtube.com/','_blank','noopener');return}
+  if(step==='cover'){
+   if(window.HipsterLab?.openYouTubeMusic){window.HipsterLab.openYouTubeMusic(true);return}
+   if(window.HipsterLab?.openExternal){window.HipsterLab.openExternal('https://music.youtube.com/library/playlists');return}
+   window.open('https://music.youtube.com/','_blank','noopener');return;
+  }
   b.disabled=true;
   try{const ok=await copyText(step==='publish'?'Publish':'go de-cheese');doc.getElementById('labGuideStatus').textContent=(ok?'Command copied. Paste it into the same Gemini conversation.':'Copy failed. Type '+(step==='publish'?'Publish':'go de-cheese')+' in the same Gemini conversation.')}finally{b.disabled=false}
  };

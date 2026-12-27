@@ -59,6 +59,7 @@ function renderLabHandoff(){
   const manual=doc.getElementById('manualOpenAi');if(manual)manual.hidden=false;
   const share=doc.getElementById('shareButton');if(share)share.textContent='↗ Share current prompt';
   const guide=doc.getElementById('labGeminiGuide');if(guide)guide.hidden=true;
+  const actions=doc.getElementById('labGeminiActions');if(actions)actions.hidden=true;
   const hint=doc.getElementById('goHint');if(hint)hint.textContent='COPY YOUR REQUEST';
   const heading=doc.getElementById('handoffTitle');if(heading)heading.textContent='OPEN YOUR AI MANUALLY';
   const instructions=doc.getElementById('handoffInstruction');if(instructions)instructions.textContent='Open your chosen AI yourself, paste the request and send it. Native handoff is unavailable for an unspecified AI.';
@@ -73,7 +74,9 @@ function renderLabHandoff(){
  const heading=doc.getElementById('handoffTitle'),instructions=doc.getElementById('handoffInstruction');
  if(heading)heading.textContent='CONTINUE IN '+aiNames[ai].toUpperCase();
  if(instructions)instructions.textContent=oneTap&&mode==='share'?'Review and send the shared request in your AI. If it did not arrive, paste the copied request. Check the playlist result there.':'Paste and send the copied request in your AI. Check the playlist result there.';
- const guide=doc.getElementById('labGeminiGuide');if(guide)guide.hidden=!(ai==='gemini'&&service==='youtube'&&ready);
+ const geminiReady=ai==='gemini'&&service==='youtube'&&ready;
+ const guide=doc.getElementById('labGeminiGuide');if(guide)guide.hidden=!geminiReady;
+ const actions=doc.getElementById('labGeminiActions');if(actions)actions.hidden=!geminiReady;
  // One-Tap GO already shares the request. The footer's explicit share
  // control is the retry path; do not promote a duplicate full-width CTA.
  const open=doc.getElementById('openAi');
@@ -150,7 +153,9 @@ function renderLabWorkspace(){
  }
  doc.getElementById('labServicePair').textContent=aiNames[ai]+' → '+serviceNames[service];doc.getElementById('labUpdateState').textContent=state.updateSummary||'Check your installed skill';doc.getElementById('labUpdateDetail').textContent=state.updateDetail||'Check GitHub for the latest Gemini Skill ZIP.';
  labSendSkillStatus(state);
- doc.getElementById('labHandoffDescription').textContent=ai==='other'?'GO copies your request. Open your AI yourself, paste and send.':state.oneTap===false?'GO copies your request. Then choose OPEN to launch your selected AI.':state.mode==='share'?'GO copies the request and tries sharing it to your selected AI. If unavailable, choose an app from Android’s share menu.':state.mode==='browser'?'GO copies your request and opens your selected AI in the browser. Paste and send when ready.':'GO copies your request and opens the selected AI app. Paste and send when ready. If the app is unavailable, Lab opens its website.';renderLabHandoff();
+ const baseHandoff=ai==='other'?'GO copies your request. Open your AI yourself, paste and send.':state.oneTap===false?'GO copies your request. Then choose OPEN to launch your selected AI.':state.mode==='share'?'GO copies the request and tries sharing it to your selected AI. If unavailable, choose an app from Android’s share menu.':state.mode==='browser'?'GO copies your request and opens your selected AI in the browser. Paste and send when ready.':'GO copies your request and opens the selected AI app. Paste and send when ready. If the app is unavailable, Lab opens its website.';
+ const appNote=ai==='gemini'&&state.geminiInstalled===false&&state.mode!=='browser'?' Gemini app not detected — browser fallback will be used.':'';
+ doc.getElementById('labHandoffDescription').textContent=baseHandoff+appNote;renderLabHandoff();
 }
 function labSendSkillStatus(state=labState()){
  const frame=doc.getElementById('labManualFrame');

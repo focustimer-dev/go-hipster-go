@@ -9,10 +9,12 @@ import java.util.concurrent.*;
 
 /** Incoming shares are reviewed before being applied; nothing is sent to an AI here. */
 final class SharedInspiration {
+    interface PlaylistAudit { void audit(String prompt); }
     private final Activity activity;
     private final SharedPreferences prefs;
     private final Runnable changed;
     private final NativeDialogPalette dialogs;
+    private final PlaylistAudit playlistAudit;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> pending;
     private LinkPreview.Request previewRequest;
@@ -20,9 +22,29 @@ final class SharedInspiration {
     private boolean closed;
     private volatile boolean previewLoading;
     private volatile String loadingText="";
-    SharedInspiration(Activity activity,SharedPreferences prefs,Runnable changed,NativeDialogPalette dialogs) {
-        this.activity=activity;this.prefs=prefs;this.changed=changed;this.dialogs=dialogs;
+    SharedInspiration(Activity activity,SharedPreferences prefs,Runnable changed,NativeDialogPalette dialogs,PlaylistAudit playlistAudit) {
+        this.activity=activity;this.prefs=prefs;this.changed=changed;this.dialogs=dialogs;this.playlistAudit=playlistAudit;
         if(!value().isEmpty())remember(value());
+    }
+    /** Pure JVM check: returns the first public HTTPS YouTube/YTM playlist URL, or empty. */
+    static String youtubePlaylistUrl(String text) {
+        String candidate=LinkPreview.firstUrl(text==null?"":text);
+        if(candidate.isEmpty())return "";
+        try {
+            java.net.URL u=LinkPreview.allowedUrl(candidate);
+            String host=u.getHost().toLowerCase(java.util.Locale.ROOT);
+            if(!("music.youtube.com".equals(host)||"www.youtube.com".equals(host)||"youtube.com".equals(host)))return "";
+            if(!"/playlist".equals(u.getPath()))return "";
+            String query=u.getQuery();
+            if(query==null||query.isEmpty())return "";
+            for(String pair:query.split("&")) {
+                if(pair.startsWith("list=")&&pair.length()>5)return candidate;
+            }
+        } catch(Exception ignored) {}
+        return "";
+    }
+    static String decheesePrompt(String playlistUrl) {
+        return "@go-hipster-go @YouTube Music go de-cheese\n"+playlistUrl;
     }
     String value(){return prefs.getString("sharedInspiration","");}
     JSONArray recent(){try{return new JSONArray(prefs.getString("recentInspirationsV1","[]"));}catch(Exception e){return new JSONArray();}}
@@ -88,14 +110,31 @@ final class SharedInspiration {
         privacyNote.setTextSize(12);
         privacyNote.setPadding(0,12,0,12);
         content.addView(privacyNote);
-        AlertDialog.Builder dialog=new AlertDialog.Builder(activity).setTitle(incoming?"Shared inspiration":"Your inspiration")
+        String playlistUrl=incoming?youtubePlaylistUrl(text):"";
+        Button auditButton=null;
+        if(!playlistUrl.isEmpty()&&playlistAudit!=null){
+            auditButton=new Button(activity);
+            auditButton.setText("Audit (De-cheese) in Gemini");
+            auditButton.setAllCaps(false);
+            content.addView(auditButton);
+        }
+        AlertDialog.Builder builder=new AlertDialog.Builder(activity).setTitle(incoming?"Shared inspiration":"Your inspiration")
             .setView(content).setPositiveButton("Use in Jukebox",(d,n)->{
                 String value=InspirationText.normalize(null,input.getText().toString());
                 if(value.isEmpty()){Toast.makeText(activity,"No inspiration added. Use Remove to clear an existing reference.",Toast.LENGTH_LONG).show();return;}
                 use(value);
                 Toast.makeText(activity,"Inspiration added.",Toast.LENGTH_LONG).show();
             }).setNegativeButton("Cancel",null);
-        if(!value().isEmpty())dialog.setNeutralButton("Remove",(d,n)->clear());
+        if(!value().isEmpty())builder.setNeutralButton("Remove",(d,n)->clear());
+        AlertDialog dialog=builder.create();
+        if(auditButton!=null){
+            auditButton.setOnClickListener(v->{
+                String currentUrl=youtubePlaylistUrl(input.getText().toString());
+                String target=currentUrl.isEmpty()?playlistUrl:currentUrl;
+                dialog.dismiss();
+                playlistAudit.audit(decheesePrompt(target));
+            });
+        }
         dialogs.show(dialog);
     }
 }

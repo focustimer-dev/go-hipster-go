@@ -185,6 +185,7 @@ body.lab-workspace .selection-ticket.is-compact details:not([open]) :is(.ticket-
 #labGuideAction{background:#103135;color:#dfb045}
 
 .lab-guide-chapters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.lab-guide-chapters button{min-height:44px;padding:6px 10px;border:1px solid currentColor}
+.lab-gemini-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.lab-gemini-actions[hidden]{display:none}.lab-gemini-actions .lab-text-button{border:1px solid currentColor;padding:8px 10px;font-size:.9375rem;text-decoration:none}
 
 #labManualTitle{font-size:28px;margin-bottom:6px}#labManual>.lab-intro{font-size:14px;margin-bottom:10px}
 

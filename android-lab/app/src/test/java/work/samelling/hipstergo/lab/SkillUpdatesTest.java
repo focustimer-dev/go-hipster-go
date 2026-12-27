@@ -74,4 +74,13 @@ public class SkillUpdatesTest {
         assertNull(SkillUpdates.selectJson("[null,{},12]","stable"));
         assertNull(SkillUpdates.selectJson(new JSONArray().put(release("3.8.1",1,false,false)).toString(),"unknown"));
     }
+    @Test public void buildsPinnedGeminiUpdatePrompt()throws Exception {
+        ReleasePolicy.Release rel=SkillUpdates.selectJson(new JSONArray().put(release("3.12.1",7,false,false)).toString(),"stable");
+        String prompt=SkillUpdates.updatePrompt(rel);
+        assertTrue(prompt.contains("gemini-skill-v3.12.1"));
+        assertTrue(prompt.contains("https://raw.githubusercontent.com/"+ReleasePolicy.REPO+"/gemini-skill-v3.12.1/adapters/gemini/SKILL.md"));
+        assertTrue(prompt.contains("Verify version 3.12.1"));
+        assertTrue(prompt.contains(rel.download));
+        assertTrue(prompt.contains("do not fetch its references"));
+    }
 }
