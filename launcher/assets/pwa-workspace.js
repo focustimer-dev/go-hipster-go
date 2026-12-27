@@ -19,6 +19,20 @@ function referenceUrl(text){
  while(unbalanced<0&&url.endsWith(')')){url=url.slice(0,-1);unbalanced++}
  return url;
 }
+function youtubePlaylistUrl(text){
+ const candidate=referenceUrl(text);if(!candidate)return '';
+ try{
+  const u=new URL(candidate);
+  const host=u.hostname.toLowerCase();
+  if(u.protocol!=='https:'||!['music.youtube.com','www.youtube.com','youtube.com'].includes(host))return '';
+  if(u.pathname!=='/playlist')return '';
+  const list=u.searchParams.get('list');
+  return list&&list.trim()?candidate:'';
+ }catch(e){return ''}
+}
+function decheesePlaylistPrompt(url){
+ return '@go-hipster-go @YouTube Music go de-cheese\n'+url;
+}
 function referenceDisplay(text,entry){
  const plain=String(text||'').replace(/https:\/\/[^\s<>"']+/gi,'').replace(/\s+/g,' ').trim().replace(/[—–:|,-]+$/,'').trim();
  return cut(entry?.title||plain||(entry?.provider?entry.provider+' link':'Shared link'),130);
@@ -129,8 +143,8 @@ shell.innerHTML=[
  '<button type="button" class="pwa-wide" data-pwa-action="recording">LISTENING PREFERENCES</button><p>GO copies your request. Open your chosen AI, paste and send; the browser does not automatically submit it.</p></div></dialog>',
  '<dialog class="pwa-dialog" id="pwaReferenceDialog" aria-labelledby="pwaReferenceTitle"><form method="dialog" class="pwa-dialog-body"><h2 id="pwaReferenceTitle">YOUR INSPIRATION</h2>',
  '<p>Use a song link, title or musical idea. This is a reference, not an instruction to your AI.</p><label for="pwaReferenceInput">Reference</label>',
- '<textarea id="pwaReferenceInput" maxlength="2000" rows="5"></textarea><div class="pwa-dialog-actions"><button type="button" data-pwa-action="remove-reference">REMOVE</button>',
- '<button type="button" data-pwa-action="cancel-reference">CANCEL</button><button type="submit" id="pwaReferenceKeep">USE IN JUKEBOX</button></div></form></dialog>',
+ '<textarea id="pwaReferenceInput" maxlength="2000" rows="5"></textarea><p id="pwaReferenceStatus" class="pwa-help" role="status" aria-live="polite" hidden></p><div class="pwa-dialog-actions"><button type="button" data-pwa-action="remove-reference">REMOVE</button>',
+ '<button type="button" data-pwa-action="cancel-reference">CANCEL</button><button type="button" id="pwaAuditPlaylist" data-pwa-action="audit-playlist" hidden>AUDIT (DE-CHEESE)</button><a id="pwaAuditOpenGemini" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" hidden>OPEN GEMINI</a><button type="submit" id="pwaReferenceKeep">USE IN JUKEBOX</button></div></form></dialog>',
  '<dialog class="pwa-dialog" id="pwaSaveDialog" aria-labelledby="pwaSaveTitle"><form method="dialog" class="pwa-dialog-body"><h2 id="pwaSaveTitle">SAVE REQUEST</h2>',
  '<label for="pwaSaveName">Name this crate</label><input id="pwaSaveName" maxlength="80" required><p>Stores the exact request, not a playlist.</p>',
  '<div class="pwa-dialog-actions"><button type="button" data-pwa-action="cancel-save">CANCEL</button><button type="submit">SAVE</button></div></form></dialog>',
@@ -154,7 +168,7 @@ if(heading){
  heading.appendChild(save);
 }
 const refinements=doc.querySelector('.refinements');
-let sleeve=null,addInspiration=null;
+let sleeve=null,addInspiration=null,geminiActions=null;
 if(refinements){
  addInspiration=node('button','pwa-add-inspiration','+ ADD AN INSPIRATION');
  addInspiration.type='button';addInspiration.dataset.pwaAction='edit-reference';
@@ -163,6 +177,19 @@ if(refinements){
  sleeve=node('aside','pwa-inspiration');sleeve.id='pwaInspiration';sleeve.setAttribute('aria-label','Active musical inspiration');
  sleeve.innerHTML='<strong>YOUR CRATE</strong><p id="pwaSleeveText"></p><p>Choose moods, pace and places, then GO.</p><div class="pwa-sleeve-actions"><button type="button" data-pwa-action="edit-reference">REVIEW</button><button type="button" data-pwa-action="remove-reference" aria-label="Remove active inspiration">×</button></div>';
  refinements.parentElement.insertBefore(sleeve,refinements);
+}
+const handoffInstruction=doc.getElementById('handoffInstruction');
+if(handoffInstruction){
+ geminiActions=node('div','pwa-gemini-actions');
+ geminiActions.id='pwaGeminiActions';geminiActions.hidden=true;
+ geminiActions.setAttribute('role','group');
+ geminiActions.setAttribute('aria-label','Gemini and YouTube Music follow-ups');
+ geminiActions.innerHTML=[
+  '<button type="button" data-pwa-action="gemini-followup" data-pwa-cmd="go de-cheese" aria-label="Copy go de-cheese for your active Gemini chat">DE-CHEESE</button>',
+  '<button type="button" data-pwa-action="gemini-followup" data-pwa-cmd="Publish" aria-label="Copy Publish for your active Gemini chat">PUBLISH</button>',
+  '<a href="https://music.youtube.com/library/playlists" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube Music playlists">OPEN YTM</a>'
+ ].join('');
+ handoffInstruction.after(geminiActions);
 }
 function navigate(next){
  if(!['jukebox','crate','manual'].includes(next))return;
@@ -186,6 +213,18 @@ function promptSummary(text){
  const facts=lines.filter(x=>/^(Regional exploration|Mood angle|Tempo preference):/.test(x)).slice(0,2);
  return cut([go,...facts].join(' · '),160);
 }
+function syncGeminiActions(){
+ if(!geminiActions)return;
+ const s=api.getSnapshot();
+ geminiActions.hidden=!(s.ai==='gemini'&&s.service==='youtube'&&s.copied);
+}
+if(geminiActions&&typeof MutationObserver==='function'){
+ const mo=new MutationObserver(syncGeminiActions);
+ const receipt=doc.getElementById('promptReceipt');
+ const guide=doc.getElementById('handoffGuidance');
+ if(receipt)mo.observe(receipt,{attributes:true,attributeFilter:['data-copy-state']});
+ if(guide)mo.observe(guide,{attributes:true,attributeFilter:['hidden']});
+}
 function paint(){
  const s=api.getSnapshot(),reference=s.reference||'';
  const entry=data.recent.find(x=>x.text===reference),title=referenceDisplay(reference,entry);
@@ -200,6 +239,7 @@ function paint(){
  doc.getElementById('pwaUseInJukebox').hidden=!reference;
  if(sleeve){sleeve.hidden=!reference;if(reference)doc.getElementById('pwaSleeveText').textContent=referenceDisplay(reference,entry)}
   if(addInspiration)addInspiration.hidden=!!reference;
+ syncGeminiActions();
  doc.getElementById('pwaSavedCount').textContent=data.saved.length+' / '+LIMIT_SAVED;
  doc.getElementById('pwaServicePair').textContent=s.ai.toUpperCase()+' → '+s.service.toUpperCase();
  const recent=doc.getElementById('pwaRecent'),saved=doc.getElementById('pwaSaved');
@@ -210,8 +250,19 @@ function paint(){
  for(const entry of data.saved.slice().reverse())row(saved,entry.name||'Untitled crate',promptSummary(entry.prompt), 'OPTIONS',()=>openSaved(entry.id));
 }
 function openDialog(name){const el=doc.getElementById(name);if(el&&!el.open)el.showModal()}
+function syncReferenceDialog(){
+ const input=doc.getElementById('pwaReferenceInput');
+ const audit=doc.getElementById('pwaAuditPlaylist');
+ const openGemini=doc.getElementById('pwaAuditOpenGemini');
+ const refStatus=doc.getElementById('pwaReferenceStatus');
+ if(!input||!audit)return;
+ audit.hidden=!youtubePlaylistUrl(input.value);
+ if(openGemini)openGemini.hidden=true;
+ if(refStatus){refStatus.hidden=true;refStatus.textContent=''}
+}
 function editReference(){
  doc.getElementById('pwaReferenceInput').value=api.getSnapshot().reference||'';
+ syncReferenceDialog();
  openDialog('pwaReferenceDialog');
 }
 function openSaved(value){
@@ -249,6 +300,26 @@ doc.addEventListener('click',async event=>{
   if(data.saved.length>=LIMIT_SAVED){notice('The shelf is full. Delete a saved request first.');navigate('crate');return}
   doc.getElementById('pwaSaveName').value='';openDialog('pwaSaveDialog');break;
  case 'edit-reference':editReference();break;
+ case 'audit-playlist':{
+  const url=youtubePlaylistUrl(doc.getElementById('pwaReferenceInput')?.value||'');if(!url)return;
+  const prompt=decheesePlaylistPrompt(url),ok=await api.copy(prompt);
+  const refStatus=doc.getElementById('pwaReferenceStatus');
+  const openGemini=doc.getElementById('pwaAuditOpenGemini');
+  if(refStatus){
+   refStatus.textContent=ok?'Playlist audit copied. Open Gemini, paste and send.':'Clipboard unavailable. Copy this prompt for Gemini:\n'+prompt;
+   refStatus.hidden=false;
+  }
+  if(openGemini)openGemini.hidden=false;
+  notice(ok?'Playlist audit copied for Gemini.':'Clipboard unavailable. Copy the audit prompt shown in the dialog.');
+  break;
+ }
+ case 'gemini-followup':{
+  const cmd=target.dataset.pwaCmd;if(!cmd)return;
+  const ok=await api.copy(cmd);
+  const msg=ok?cmd+' copied. Paste it in your active Gemini chat.':'Copy failed. Type '+cmd+' in your active Gemini chat.';
+  const copyStatus=doc.getElementById('copyStatus');if(copyStatus)copyStatus.textContent=msg;
+  notice(msg);break;
+ }
  case 'remove-reference':{
   // The original bridge updates its prompt but does not repaint this
   // separate PWA sleeve. Refresh BOTH views immediately when X is pressed.
@@ -287,6 +358,7 @@ doc.addEventListener('click',async event=>{
  case 'close-saved':closeDialog('pwaSavedDialog');break;
  }
 });
+doc.getElementById('pwaReferenceInput').addEventListener('input',syncReferenceDialog);
 doc.getElementById('pwaReferenceDialog').querySelector('form').addEventListener('submit',event=>{
  event.preventDefault();
  const value=doc.getElementById('pwaReferenceInput').value.trim();
